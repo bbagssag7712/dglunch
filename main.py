@@ -4,14 +4,14 @@ import streamlit as st
 # 페이지 기본 설정
 st.set_page_config(
     page_title="두근두근 급식실",
-    page_icon="💗",
+    page_icon="🍚",
     layout="centered"
 )
 
 # 제목
-st.title("💗 두근두근 급식실")
+st.title("🍚 두근두근 급식실")
 st.subheader("12월 3일 (목) 오늘의 점심 메뉴")
-st.write("마음에 드는 메뉴에 하트를 눌러 주세요!")
+st.write("마음에 드는 메뉴에는 👍, 별로인 메뉴에는 👎를 눌러 주세요!")
 
 # 메뉴 목록
 menus = [
@@ -24,49 +24,74 @@ menus = [
     "배추김치"
 ]
 
-# 메뉴별 하트 개수를 저장하는 공간
-# 처음 실행할 때 모든 메뉴의 하트 수를 0으로 설정
-if "hearts" not in st.session_state:
-    st.session_state.hearts = {
-        menu: 0 for menu in menus
+# 메뉴별 따봉과 역따봉 개수 저장
+if "votes" not in st.session_state:
+    st.session_state.votes = {
+        menu: {"like": 0, "dislike": 0}
+        for menu in menus
     }
 
-# 메뉴를 하나씩 화면에 표시
 st.divider()
 
+# 메뉴를 하나씩 화면에 표시
 for i, menu in enumerate(menus):
 
-    # 메뉴 이름과 하트 버튼을 한 줄에 배치
-    col1, col2 = st.columns([4, 1])
+    st.write(f"🍽️ **{menu}**")
+
+    # 버튼을 나란히 배치
+    col1, col2 = st.columns(2)
 
     with col1:
-        st.write(f"🍽️ {menu}")
+        if st.button(
+            f"👍 {st.session_state.votes[menu]['like']}",
+            key=f"like_{i}",
+            use_container_width=True
+        ):
+            st.session_state.votes[menu]["like"] += 1
+            st.rerun()
 
     with col2:
-        # 버튼을 누르면 해당 메뉴의 하트 수가 1 증가
         if st.button(
-            f"❤️ {st.session_state.hearts[menu]}",
-            key=f"heart_{i}"
+            f"👎 {st.session_state.votes[menu]['dislike']}",
+            key=f"dislike_{i}",
+            use_container_width=True
         ):
-            st.session_state.hearts[menu] += 1
+            st.session_state.votes[menu]["dislike"] += 1
             st.rerun()
 
     st.divider()
 
-# 가장 인기 있는 메뉴 확인
-st.subheader("🏆 현재 인기 메뉴")
+# 인기 메뉴 확인
+st.subheader("🏆 오늘의 인기 메뉴")
 
-# 하트 수가 가장 높은 메뉴 찾기
-max_hearts = max(st.session_state.hearts.values())
+# 따봉에서 역따봉을 뺀 점수 계산
+scores = {
+    menu: votes["like"] - votes["dislike"]
+    for menu, votes in st.session_state.votes.items()
+}
 
-if max_hearts == 0:
+# 가장 높은 점수 찾기
+max_score = max(scores.values())
+
+if all(
+    votes["like"] == 0 and votes["dislike"] == 0
+    for votes in st.session_state.votes.values()
+):
     st.write("아직 투표한 메뉴가 없어요!")
 else:
-    for menu, count in st.session_state.hearts.items():
-        if count == max_hearts:
-            st.write(f"💖 {menu} ({count}표)")
+    for menu, score in scores.items():
+        if score == max_score:
+            st.write(f"🏅 {menu} (점수: {score}점)")
 
-# 전체 하트 수 표시
-total_hearts = sum(st.session_state.hearts.values())
+# 전체 투표 수 계산
+total_like = sum(
+    votes["like"] for votes in st.session_state.votes.values()
+)
 
-st.info(f"💗 전체 하트 수: {total_hearts}개")
+total_dislike = sum(
+    votes["dislike"] for votes in st.session_state.votes.values()
+)
+
+st.info(f"👍 전체 따봉: {total_like}개")
+st.info(f"👎 전체 역따봉: {total_dislike}개")
+
