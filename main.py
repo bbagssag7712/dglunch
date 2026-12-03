@@ -29,24 +29,4 @@ menus = [
     ("설렁탕", "https://greatsong.github.io/screens/meal/d/5e8289afa5.webp", "https://www.google.com/search?q=설렁탕"),
     ("고등어무조림", "https://greatsong.github.io/screens/meal/d/99642e7234.webp", "https://www.google.com/search?q=고등어무조림"),
     ("시금치나물", "https://greatsong.github.io/screens/meal/d/84e0a53dd7.webp", "https://www.google.com/search?q=시금치나물"),
-    ("미트볼데리야끼볶음", "https://greatsong.github.io/screens/meal/d/9a1ecd6e01.webp", "https://www.google.com/search?q=미트볼데리야끼볶음"),
-    ("배추김치", "https://greatsong.github.io/screens/meal/d/5c64fa15e3.webp", "https://www.google.com/search?q=배추김치"),
-]
-
-# 모든 접속자가 함께 쓰는 투표 저장소
-@st.cache_resource
-def get_votes():
-    return {name: {"good": 0, "bad": 0} for name, img, link in menus}
-
-votes = get_votes()
-
-# 트리 이미지를 화면에 넣을 수 있는 형태로 바꾸기
-def tree_html():
-    if not os.path.exists("tree.png"):
-        return "<p>tree.png 파일을 main.py와 같은 폴더에 넣어주세요 🎄</p>"
-    with open("tree.png", "rb") as f:
-        data = base64.b64encode(f.read()).decode()
-    return f"<img class='tree' src='data:image/png;base64,{data}'>"
-
-# 화면을 왼쪽(메뉴) / 오른쪽(트리)로 나누기
-left, right = st.columns([3, 
+    ("미트볼데리야끼볶음", "https://greatsong.github.io
