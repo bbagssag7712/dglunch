@@ -3,6 +3,16 @@ import streamlit as st
 # 화면 전체에 눈 내리기
 st.markdown("""
 <style>
+/* 배경을 어둡게 해서 흰 눈이 보이게 하기 */
+.stApp {
+    background-color: #1b2a49;
+}
+
+/* 어두운 배경에서 글자가 보이도록 글자색 변경 */
+.stApp h1, .stApp p, .stApp span, .stApp div {
+    color: white;
+}
+
 .snow-layer {
     position: fixed;
     top: 0;
