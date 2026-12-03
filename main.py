@@ -16,7 +16,8 @@ css = (
     ".stButton button{background:white;border:none;border-radius:20px}"
     ".stButton button p{color:#1b2a49!important;"
     "font-weight:bold;font-size:20px}"
-    ".tree{width:100%;filter:invert(1);mix-blend-mode:screen}"
+    ".treebox{background:white;border-radius:20px;padding:10px}"
+    ".treebox img{width:100%;display:block}"
     "</style>"
 )
 for i in range(20):
@@ -51,13 +52,22 @@ def get_votes():
 votes = get_votes()
 
 
-# 트리 이미지를 화면에 넣을 수 있는 형태로 바꾸기
+# 트리 이미지를 찾아서 화면에 넣을 수 있는 형태로 바꾸기
 def tree_html():
-    if not os.path.exists("tree.png"):
-        return "<p>tree.png 파일을 넣어주세요 🎄</p>"
-    with open("tree.png", "rb") as f:
-        data = base64.b64encode(f.read()).decode()
-    return f"<img class='tree' src='data:image/png;base64,{data}'>"
+    here = os.path.dirname(os.path.abspath(__file__))
+    types = {"png": "png", "jpg": "jpeg", "jpeg": "jpeg", "webp": "webp"}
+    for ext, mime in types.items():
+        path = os.path.join(here, "tree." + ext)
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                data = base64.b64encode(f.read()).decode()
+            return (
+                "<div class='treebox'>"
+                f"<img src='data:image/{mime};base64,{data}'>"
+                "</div>"
+            )
+    files = ", ".join(os.listdir(here))
+    return f"<p>tree 파일을 못 찾았어요. 현재 폴더 파일: {files}</p>"
 
 
 left, right = st.columns([3, 2])
