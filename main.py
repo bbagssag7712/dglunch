@@ -11,18 +11,18 @@ st.set_page_config(
 # 제목
 st.title("🍚 두근두근 급식실")
 st.subheader("12월 3일 (목) 오늘의 점심 메뉴")
-st.write("마음에 드는 메뉴에는 👍, 별로인 메뉴에는 👎를 눌러 주세요!")
+st.write("오늘의 급식은 어떠신가요? 👍 또는 👎를 눌러 주세요!")
 
-# 메뉴 목록
-menus = [
-    "친환경잡곡밥",
-    "꿀호떡",
-    "설렁탕",
-    "고등어무조림",
-    "시금치나물",
-    "미트볼데리야끼볶음",
-    "배추김치"
-]
+# 메뉴 이름과 사진 주소 저장
+menus = {
+    "친환경잡곡밥": "https://greatsong.github.io/screens/meal/d/c53d23e437.webp",
+    "꿀호떡": "https://greatsong.github.io/screens/meal/d/59b516dc57.webp",
+    "설렁탕": "https://greatsong.github.io/screens/meal/d/5e8289afa5.webp",
+    "고등어무조림": "https://greatsong.github.io/screens/meal/d/99642e7234.webp",
+    "시금치나물": "https://greatsong.github.io/screens/meal/d/84e0a53dd7.webp",
+    "미트볼데리야끼볶음": "https://greatsong.github.io/screens/meal/d/9a1ecd6e01.webp",
+    "배추김치": "https://greatsong.github.io/screens/meal/d/5c64fa15e3.webp"
+}
 
 # 메뉴별 따봉과 역따봉 개수 저장
 if "votes" not in st.session_state:
@@ -34,14 +34,22 @@ if "votes" not in st.session_state:
 st.divider()
 
 # 메뉴를 하나씩 화면에 표시
-for i, menu in enumerate(menus):
+for i, (menu, image_url) in enumerate(menus.items()):
 
-    st.write(f"🍽️ **{menu}**")
+    # 사진, 메뉴 이름, 투표 버튼을 배치할 공간 만들기
+    col1, col2, col3, col4 = st.columns([1, 3, 1, 1])
 
-    # 버튼을 나란히 배치
-    col1, col2 = st.columns(2)
-
+    # 메뉴 사진 표시
     with col1:
+        st.image(image_url, width=75)
+
+    # 메뉴 이름 표시
+    with col2:
+        st.write("")
+        st.write(f"**{menu}**")
+
+    # 따봉 버튼
+    with col3:
         if st.button(
             f"👍 {st.session_state.votes[menu]['like']}",
             key=f"like_{i}",
@@ -50,7 +58,8 @@ for i, menu in enumerate(menus):
             st.session_state.votes[menu]["like"] += 1
             st.rerun()
 
-    with col2:
+    # 역따봉 버튼
+    with col4:
         if st.button(
             f"👎 {st.session_state.votes[menu]['dislike']}",
             key=f"dislike_{i}",
@@ -73,6 +82,7 @@ scores = {
 # 가장 높은 점수 찾기
 max_score = max(scores.values())
 
+# 투표 여부 확인
 if all(
     votes["like"] == 0 and votes["dislike"] == 0
     for votes in st.session_state.votes.values()
@@ -81,7 +91,7 @@ if all(
 else:
     for menu, score in scores.items():
         if score == max_score:
-            st.write(f"🏅 {menu} (점수: {score}점)")
+            st.write(f"🏅 {menu} ({score}점)")
 
 # 전체 투표 수 계산
 total_like = sum(
@@ -92,6 +102,8 @@ total_dislike = sum(
     votes["dislike"] for votes in st.session_state.votes.values()
 )
 
+# 전체 투표 결과 표시
 st.info(f"👍 전체 따봉: {total_like}개")
 st.info(f"👎 전체 역따봉: {total_dislike}개")
+
 
