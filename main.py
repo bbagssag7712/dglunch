@@ -35,4 +35,4 @@ with col2:
 # 결과: 숫자로 크게
 r1, r2 = st.columns(2)
 r1.metric("😋 맛있어요", f"{votes['good']}표")
-r2.metric("😭 별로예요", f"{votes['bad']}표")ㄴ
+r2.metric("😭 별로예요", f"{votes['bad']}표")
