@@ -1,15 +1,16 @@
 import streamlit as st
+import pandas as pd
 
-# 화면 전체에 눈 내리기
+st.set_page_config(page_title="당곡고 급식", page_icon="🍚")
+
+# ---------- 눈 내리기 + 배경 ----------
 st.markdown("""
 <style>
-/* 배경을 어둡게 해서 흰 눈이 보이게 하기 */
 .stApp {
     background-color: #1b2a49;
 }
 
-/* 어두운 배경에서 글자가 보이도록 글자색 변경 */
-.stApp h1, .stApp p, .stApp span, .stApp div {
+.stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label {
     color: white;
 }
 
@@ -60,5 +61,5 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-st.title("당곡고 급식 정보")
-st.write("눈이 내리는 화면입니다 ❄")
+# ---------- 급식 메뉴 데이터 (직접 수정하세요) ----------
+men
