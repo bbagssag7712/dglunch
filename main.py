@@ -41,4 +41,14 @@ st.markdown("""
     <span class="snowflake" style="left:33%; animation-duration:10s; animation-delay:3s;">❄</span>
     <span class="snowflake" style="left:42%; animation-duration:11s;">❅</span>
     <span class="snowflake" style="left:50%; animation-duration:8s; animation-delay:2s;">❄</span>
-    
+    <span class="snowflake" style="left:58%; animation-duration:13s;">❅</span>
+    <span class="snowflake" style="left:66%; animation-duration:9s; animation-delay:1s;">❄</span>
+    <span class="snowflake" style="left:74%; animation-duration:12s;">❅</span>
+    <span class="snowflake" style="left:82%; animation-duration:10s; animation-delay:3s;">❄</span>
+    <span class="snowflake" style="left:90%; animation-duration:14s;">❅</span>
+    <span class="snowflake" style="left:97%; animation-duration:9s;">❄</span>
+</div>
+""", unsafe_allow_html=True)
+
+st.title("당곡고 급식 정보")
+st.write("눈이 내리는 화면입니다 ❄")
