@@ -1,7 +1,15 @@
+import streamlit as st
+
+# 페이지 기본 설정
+st.set_page_config(
+    page_title="두근두근 급식실",
+    page_icon="🍚",
+    layout="centered"
+)
+
 # 🎄 크리스마스 배경 및 눈 내리는 효과
 st.markdown("""
 <style>
-/* 전체 배경 */
 .stApp {
     background: linear-gradient(
         180deg,
@@ -12,7 +20,6 @@ st.markdown("""
     color: white;
 }
 
-/* 눈 내리는 애니메이션 */
 .snow {
     position: fixed;
     top: -10px;
