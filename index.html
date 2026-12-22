@@ -43,10 +43,27 @@
     @keyframes fall {
       to { transform: translate(40px, calc(100vh + 40px)) rotate(360deg); }
     }
+
+    /* 마우스 반짝이 효과 */
+    #sparkles { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
+    .sparkle {
+      position: absolute;
+      text-shadow: 0 0 8px #fff, 0 0 12px #ff8fd0;
+      animation: twinkle 0.8s ease-out forwards;
+    }
+    @keyframes twinkle {
+      0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+      50%  { opacity: 1; }
+      100% {
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(90deg);
+        opacity: 0;
+      }
+    }
   </style>
 </head>
 <body>
   <div id="snow" aria-hidden="true"></div>
+  <div id="sparkles" aria-hidden="true"></div>
 
   <main>
     <header>
@@ -104,12 +121,40 @@
     const API_URL = "https://open.neis.go.kr/hub/mealServiceDietInfo";
     const RUNNING_MET = 8.3;
     const SPEED_KMH = 8;
+    const CUTE = ["✨", "💖", "⭐", "🌸", "🎀", "💫"];
 
     const $ = id => document.getElementById(id);
     let latestRequest = 0;
     let currentKcal = NaN;
+    let lastSparkle = 0;
 
-    // 눈송이 만들기: 위치, 크기, 속도를 무작위로 정함
+    // (x, y) 위치에 반짝이 하나 만들기. spread는 퍼지는 거리
+    function makeSparkle(x, y, spread) {
+      const s = document.createElement("span");
+      s.className = "sparkle";
+      s.textContent = CUTE[Math.floor(Math.random() * CUTE.length)];
+      s.style.left = `${x}px`;
+      s.style.top = `${y}px`;
+      s.style.fontSize = `${10 + Math.random() * 14}px`;
+      s.style.setProperty("--dx", `${(Math.random() - 0.5) * spread}px`);
+      s.style.setProperty("--dy", `${(Math.random() - 0.5) * spread}px`);
+      s.addEventListener("animationend", () => s.remove()); // 끝나면 삭제
+      $("sparkles").appendChild(s);
+    }
+
+    // 움직일 때: 0.05초에 하나씩만 생성
+    document.addEventListener("pointermove", e => {
+      const now = Date.now();
+      if (now - lastSparkle < 50) return;
+      lastSparkle = now;
+      makeSparkle(e.clientX, e.clientY, 40);
+    });
+
+    // 클릭(터치)할 때: 한꺼번에 팡!
+    document.addEventListener("pointerdown", e => {
+      for (let i = 0; i < 12; i++) makeSparkle(e.clientX, e.clientY, 140);
+    });
+
     function makeSnow(count) {
       for (let i = 0; i < count; i++) {
         const flake = document.createElement("span");
