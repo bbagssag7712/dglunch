@@ -21,9 +21,11 @@
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     }
     h1 { margin-top: 0; font-size: 1.4rem; }
-    input { width: 100%; box-sizing: border-box; padding: 10px; font-size: 1rem; }
+    h2 { font-size: 1.1rem; margin-bottom: 8px; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; margin: 4px 0 12px; font-size: 1rem; }
     ul { padding-left: 20px; line-height: 1.9; }
     #calorie { font-weight: bold; color: #2563eb; }
+    small { color: #666; }
   </style>
 </head>
 <body>
@@ -32,21 +34,38 @@
     <label for="date">날짜 선택</label>
     <input type="date" id="date">
     <p id="message" aria-live="polite"></p>
-    <ul id="menu"></ul>
-    <p id="calorie"></p>
+
+    <div id="result" hidden>
+      <ul id="menu"></ul>
+      <p id="calorie"></p>
+
+      <h2>영양 성분</h2>
+      <ul id="nutrients"></ul>
+
+      <h2>🏃 달리기로 환산하면</h2>
+      <label for="weight">몸무게(kg) - 저장되지 않아요</label>
+      <input type="number" id="weight" value="60" min="30" max="200">
+      <p id="running"></p>
+      <small>시속 약 8km 기준의 어림값이에요. 우리 몸은 숨쉬기, 성장, 공부에도 에너지를 쓰기 때문에 급식 칼로리를 운동으로 모두 태울 필요는 없어요.</small>
+    </div>
   </main>
 
   <script>
     const API_URL = "https://open.neis.go.kr/hub/mealServiceDietInfo";
+    const RUNNING_MET = 8.3; // 시속 약 8km 달리기의 운동 강도
 
     const dateInput = document.getElementById("date");
+    const weightInput = document.getElementById("weight");
     const message = document.getElementById("message");
+    const result = document.getElementById("result");
     const menu = document.getElementById("menu");
     const calorie = document.getElementById("calorie");
+    const nutrients = document.getElementById("nutrients");
+    const running = document.getElementById("running");
 
-    let latestRequest = 0; // 날짜를 빠르게 바꿀 때 이전 응답을 무시하기 위한 번호
+    let latestRequest = 0;
+    let currentKcal = NaN;
 
-    // 한국 시간 기준 오늘 날짜 (YYYY-MM-DD)
     function getKoreaToday() {
       const parts = new Intl.DateTimeFormat("en-US", {
         timeZone: "Asia/Seoul",
@@ -58,18 +77,42 @@
       return `${get("year")}-${get("month")}-${get("day")}`;
     }
 
-    // "<br/>"로 나누고 메뉴 뒤의 알레르기 번호 괄호를 제거
-    function parseMenu(text) {
-      return text
-        .split(/<br\s*\/?>/i)
-        .map(item => item.replace(/\s*\(\s*\d[\d.\s]*\)/g, "").trim())
-        .filter(item => item !== "");
+    function splitLines(text = "") {
+      return text.split(/<br\s*\/?>/i).map(s => s.trim()).filter(s => s !== "");
+    }
+
+    function addItem(list, text) {
+      const li = document.createElement("li");
+      li.textContent = text;
+      list.appendChild(li);
+    }
+
+    // "탄수화물(g) : 120.5" 형태의 줄에서 숫자 찾기
+    function findNutrient(lines, name) {
+      const line = lines.find(s => s.startsWith(name));
+      return line ? `${line.split(":")[1].trim()}g` : "정보 없음";
+    }
+
+    // 소모 칼로리 = MET × 몸무게(kg) × 시간(h)
+    function showRunning() {
+      const weight = Number(weightInput.value);
+      if (!(weight >= 30 && weight <= 200)) {
+        running.textContent = "몸무게를 30~200 사이로 입력해 주세요.";
+        return;
+      }
+      if (!(currentKcal > 0)) {
+        running.textContent = "칼로리 정보가 없어 계산할 수 없어요.";
+        return;
+      }
+      const minutes = Math.round(currentKcal / (RUNNING_MET * weight) * 60);
+      running.textContent = `약 ${minutes}분 달리기에 해당해요.`;
     }
 
     async function loadMeal() {
       const requestId = ++latestRequest;
+      result.hidden = true;
       menu.replaceChildren();
-      calorie.textContent = "";
+      nutrients.replaceChildren();
 
       if (!dateInput.value) {
         message.textContent = "날짜를 선택해 주세요.";
@@ -100,12 +143,21 @@
         }
 
         const meal = data.mealServiceDietInfo[1].row[0];
-        for (const name of parseMenu(meal.DDISH_NM)) {
-          const li = document.createElement("li");
-          li.textContent = name;
-          menu.appendChild(li);
+
+        for (const item of splitLines(meal.DDISH_NM)) {
+          addItem(menu, item.replace(/\s*\(\s*\d[\d.\s]*\)/g, "").trim());
         }
-        calorie.textContent = `칼로리: ${meal.CAL_INFO}`;
+
+        calorie.textContent = `칼로리: ${meal.CAL_INFO || "정보 없음"}`;
+        currentKcal = parseFloat(meal.CAL_INFO);
+
+        const lines = splitLines(meal.NTR_INFO);
+        for (const name of ["탄수화물", "단백질", "지방"]) {
+          addItem(nutrients, `${name}: ${findNutrient(lines, name)}`);
+        }
+
+        showRunning();
+        result.hidden = false;
         message.textContent = "";
       } catch (error) {
         if (requestId !== latestRequest) return;
@@ -115,6 +167,7 @@
     }
 
     dateInput.addEventListener("change", loadMeal);
+    weightInput.addEventListener("input", showRunning);
     dateInput.value = getKoreaToday();
     loadMeal();
   </script>
