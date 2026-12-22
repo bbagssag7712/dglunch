@@ -9,16 +9,18 @@
     body {
       margin: 0;
       padding: 12px;
+      min-height: 100vh;
       font-family: system-ui, sans-serif;
-      background: #f3f6fb;
+      background: linear-gradient(#1e3a5f, #5b7fa6) fixed;
       color: #222;
     }
     main { max-width: 520px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; color: white; }
     h1 { margin: 0; font-size: 1.2rem; }
     h2 { margin: 0 0 6px; font-size: 1rem; }
     input { padding: 6px; font-size: 1rem; }
     p { margin: 8px 0; }
+    #message, #lapGuide, small, .settings { color: white; }
     .card { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
     svg { display: block; width: 100%; max-height: 40vh; margin-top: 8px; }
     .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; text-align: center; }
@@ -27,10 +29,25 @@
     ul { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 0.95rem; word-break: keep-all; }
     .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: 0.85rem; }
     .settings input { width: 100%; }
-    small { display: block; margin-top: 8px; color: #666; }
+    small { display: block; margin-top: 8px; }
+
+    /* 눈 내리는 효과 */
+    #snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
+    .flake {
+      position: absolute;
+      top: -20px;
+      color: white;
+      text-shadow: 0 0 4px #9cc4ee;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translate(40px, calc(100vh + 40px)) rotate(360deg); }
+    }
   </style>
 </head>
 <body>
+  <div id="snow" aria-hidden="true"></div>
+
   <main>
     <header>
       <h1>🍚 당곡고 점심</h1>
@@ -39,7 +56,6 @@
     <p id="message" aria-live="polite"></p>
 
     <div id="result" hidden>
-      <!-- 1. 운동장 -->
       <svg id="track" viewBox="0 0 400 240" role="img" aria-label="운동장 트랙 그림">
         <rect width="400" height="240" rx="12" fill="#4c9a52"/>
         <path d="M110 40 H290 A80 80 0 0 1 290 200 H110 A80 80 0 0 1 110 40 Z"
@@ -51,18 +67,16 @@
         <text x="200" y="90" text-anchor="middle" font-size="15">서울대 운동장</text>
         <text id="lapText" x="200" y="128" text-anchor="middle" font-size="30" font-weight="bold"></text>
         <text id="distanceText" x="200" y="158" text-anchor="middle" font-size="15"></text>
-        <text id="runner" text-anchor="middle" font-size="24">🏃</text>
+        <text id="runner" text-anchor="middle" font-size="28">🐷</text>
       </svg>
       <p id="lapGuide"></p>
 
-      <!-- 2. 요약 -->
       <div class="summary">
         <div class="card">칼로리<strong id="calorie"></strong></div>
         <div class="card">바퀴 수<strong id="laps"></strong></div>
         <div class="card">달리기<strong id="time"></strong></div>
       </div>
 
-      <!-- 3. 메뉴와 영양 성분 -->
       <div class="details">
         <section class="card">
           <h2>메뉴</h2>
@@ -74,7 +88,6 @@
         </section>
       </div>
 
-      <!-- 4. 설정 -->
       <div class="settings">
         <label>몸무게(kg, 저장 안 됨)
           <input type="number" id="weight" value="60" min="30" max="200">
@@ -95,6 +108,21 @@
     const $ = id => document.getElementById(id);
     let latestRequest = 0;
     let currentKcal = NaN;
+
+    // 눈송이 만들기: 위치, 크기, 속도를 무작위로 정함
+    function makeSnow(count) {
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement("span");
+        flake.className = "flake";
+        flake.textContent = "❄";
+        flake.style.left = `${Math.random() * 100}%`;
+        flake.style.fontSize = `${8 + Math.random() * 12}px`;
+        flake.style.opacity = 0.4 + Math.random() * 0.6;
+        flake.style.animationDuration = `${6 + Math.random() * 8}s`;
+        flake.style.animationDelay = `${-Math.random() * 14}s`;
+        $("snow").appendChild(flake);
+      }
+    }
 
     function getKoreaToday() {
       const parts = new Intl.DateTimeFormat("en-US", {
@@ -150,12 +178,11 @@
       const rest = laps - fullLaps;
       const percent = rest === 0 ? 100 : rest * 100;
 
-      // 화면에 보이는 상태에서 위치를 계산
       const path = $("lapPath");
       path.style.strokeDasharray = `${percent} 100`;
       const point = path.getPointAtLength(path.getTotalLength() * percent / 100);
       $("runner").setAttribute("x", point.x);
-      $("runner").setAttribute("y", point.y + 8);
+      $("runner").setAttribute("y", point.y + 9);
 
       $("lapGuide").textContent = rest === 0
         ? `트랙을 ${fullLaps}바퀴 돌면 돼요.`
@@ -224,6 +251,7 @@
     $("date").addEventListener("change", loadMeal);
     $("weight").addEventListener("input", showRunning);
     $("trackLength").addEventListener("input", showRunning);
+    makeSnow(50);
     $("date").value = getKoreaToday();
     loadMeal();
   </script>
