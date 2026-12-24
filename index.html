@@ -1,304 +1,112 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>당곡고등학교 급식</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>두근두근 급식실</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 12px;
-      min-height: 100vh;
-      font-family: system-ui, sans-serif;
-      background: linear-gradient(#1e3a5f, #5b7fa6) fixed;
-      color: #222;
-    }
-    main { max-width: 520px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; color: white; }
-    h1 { margin: 0; font-size: 1.2rem; }
-    h2 { margin: 0 0 6px; font-size: 1rem; }
-    input { padding: 6px; font-size: 1rem; }
-    p { margin: 8px 0; }
-    #message, #lapGuide, small, .settings { color: white; }
-    .card { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-    svg { display: block; width: 100%; max-height: 40vh; margin-top: 8px; }
-    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; text-align: center; }
-    .summary strong { display: block; color: #2563eb; font-size: 1.1rem; }
-    .details { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; }
-    ul { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 0.95rem; word-break: keep-all; }
-    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: 0.85rem; }
-    .settings input { width: 100%; }
-    small { display: block; margin-top: 8px; }
-
-    /* 눈 내리는 효과 */
-    #snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
-    .flake {
-      position: absolute;
-      top: -20px;
-      color: white;
-      text-shadow: 0 0 4px #9cc4ee;
-      animation: fall linear infinite;
-    }
-    @keyframes fall {
-      to { transform: translate(40px, calc(100vh + 40px)) rotate(360deg); }
-    }
-
-    /* 마우스 반짝이 효과 */
-    #sparkles { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
-    .sparkle {
-      position: absolute;
-      text-shadow: 0 0 8px #fff, 0 0 12px #ff8fd0;
-      animation: twinkle 0.8s ease-out forwards;
-    }
-    @keyframes twinkle {
-      0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
-      50%  { opacity: 1; }
-      100% {
-        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2) rotate(90deg);
-        opacity: 0;
-      }
-    }
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+    button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
   </style>
 </head>
 <body>
-  <div id="snow" aria-hidden="true"></div>
-  <div id="sparkles" aria-hidden="true"></div>
-
-  <main>
-    <header>
-      <h1>🍚 당곡고 점심</h1>
-      <input type="date" id="date" aria-label="날짜 선택">
-    </header>
-    <p id="message" aria-live="polite"></p>
-
-    <div id="result" hidden>
-      <svg id="track" viewBox="0 0 400 240" role="img" aria-label="운동장 트랙 그림">
-        <rect width="400" height="240" rx="12" fill="#4c9a52"/>
-        <path d="M110 40 H290 A80 80 0 0 1 290 200 H110 A80 80 0 0 1 110 40 Z"
-              fill="#6fbf73" stroke="#c8553d" stroke-width="36"/>
-        <path id="lapPath" d="M200 200 H290 A80 80 0 0 0 290 40 H110 A80 80 0 0 0 110 200 H200"
-              fill="none" stroke="#ffd43b" stroke-width="10" pathLength="100"/>
-        <line x1="200" y1="182" x2="200" y2="218" stroke="white" stroke-width="4"/>
-        <text x="200" y="232" text-anchor="middle" fill="white" font-size="11">출발</text>
-        <text x="200" y="90" text-anchor="middle" font-size="15">서울대 운동장</text>
-        <text id="lapText" x="200" y="128" text-anchor="middle" font-size="30" font-weight="bold"></text>
-        <text id="distanceText" x="200" y="158" text-anchor="middle" font-size="15"></text>
-        <text id="runner" text-anchor="middle" font-size="28">🐷</text>
-      </svg>
-      <p id="lapGuide"></p>
-
-      <div class="summary">
-        <div class="card">칼로리<strong id="calorie"></strong></div>
-        <div class="card">바퀴 수<strong id="laps"></strong></div>
-        <div class="card">달리기<strong id="time"></strong></div>
-      </div>
-
-      <div class="details">
-        <section class="card">
-          <h2>메뉴</h2>
-          <ul id="menu"></ul>
-        </section>
-        <section class="card">
-          <h2>영양 성분</h2>
-          <ul id="nutrients"></ul>
-        </section>
-      </div>
-
-      <div class="settings">
-        <label>몸무게(kg, 저장 안 됨)
-          <input type="number" id="weight" value="60" min="30" max="200">
-        </label>
-        <label>트랙 길이(m, 가정값)
-          <input type="number" id="trackLength" value="400" min="100" max="1000">
-        </label>
-      </div>
-      <small>시속 8km 기준의 어림값이에요. 급식 칼로리를 운동으로 모두 태울 필요는 없으니 에너지 계산 연습으로 봐 주세요.</small>
-    </div>
-  </main>
+  <h1>두근두근 급식실</h1>
+  <p id="info">오늘 메뉴를 불러오는 중…</p>
+  <div id="menus"></div>
 
   <script>
-    const API_URL = "https://open.neis.go.kr/hub/mealServiceDietInfo";
-    const RUNNING_MET = 8.3;
-    const SPEED_KMH = 8;
-    const CUTE = ["✨", "💖", "⭐", "🌸", "🎀", "💫"];
+    // 구글 시트 웹 앱 주소 (이 파일은 누구나 볼 수 있으니 이름이나 학번은 저장하지 않는다)
+    const SHEET_URL = "https://script.google.com/macros/s/AKfycbw8mbE6wa7II0JjYK6s-2p43rYBWP9U4xxxtoDJrfNjOnV97wL3YdQj87BaaPsUPd9Q/exec";
 
-    const $ = id => document.getElementById(id);
-    let latestRequest = 0;
-    let currentKcal = NaN;
-    let lastSparkle = 0;
-
-    // (x, y) 위치에 반짝이 하나 만들기. spread는 퍼지는 거리
-    function makeSparkle(x, y, spread) {
-      const s = document.createElement("span");
-      s.className = "sparkle";
-      s.textContent = CUTE[Math.floor(Math.random() * CUTE.length)];
-      s.style.left = `${x}px`;
-      s.style.top = `${y}px`;
-      s.style.fontSize = `${10 + Math.random() * 14}px`;
-      s.style.setProperty("--dx", `${(Math.random() - 0.5) * spread}px`);
-      s.style.setProperty("--dy", `${(Math.random() - 0.5) * spread}px`);
-      s.addEventListener("animationend", () => s.remove()); // 끝나면 삭제
-      $("sparkles").appendChild(s);
-    }
-
-    // 움직일 때: 0.05초에 하나씩만 생성
-    document.addEventListener("pointermove", e => {
-      const now = Date.now();
-      if (now - lastSparkle < 50) return;
-      lastSparkle = now;
-      makeSparkle(e.clientX, e.clientY, 40);
-    });
-
-    // 클릭(터치)할 때: 한꺼번에 팡!
-    document.addEventListener("pointerdown", e => {
-      for (let i = 0; i < 12; i++) makeSparkle(e.clientX, e.clientY, 140);
-    });
-
-    function makeSnow(count) {
-      for (let i = 0; i < count; i++) {
-        const flake = document.createElement("span");
-        flake.className = "flake";
-        flake.textContent = "❄";
-        flake.style.left = `${Math.random() * 100}%`;
-        flake.style.fontSize = `${8 + Math.random() * 12}px`;
-        flake.style.opacity = 0.4 + Math.random() * 0.6;
-        flake.style.animationDuration = `${6 + Math.random() * 8}s`;
-        flake.style.animationDelay = `${-Math.random() * 14}s`;
-        $("snow").appendChild(flake);
-      }
-    }
-
-    function getKoreaToday() {
-      const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Seoul",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).formatToParts(new Date());
-      const get = type => parts.find(p => p.type === type).value;
-      return `${get("year")}-${get("month")}-${get("day")}`;
-    }
-
-    function splitLines(text = "") {
-      return text.split(/<br\s*\/?>/i).map(s => s.trim()).filter(s => s !== "");
-    }
-
-    function addItem(list, text) {
-      const li = document.createElement("li");
-      li.textContent = text;
-      list.appendChild(li);
-    }
-
-    function findNutrient(lines, name) {
-      const line = lines.find(s => s.startsWith(name));
-      return line ? `${line.split(":")[1].trim()}g` : "정보 없음";
-    }
-
-    function showRunning() {
-      const weight = Number($("weight").value);
-      const trackLength = Number($("trackLength").value);
-      const valid = weight >= 30 && weight <= 200 &&
-                    trackLength >= 100 && trackLength <= 1000 &&
-                    currentKcal > 0;
-
-      $("track").style.display = valid ? "" : "none";
-      if (!valid) {
-        $("laps").textContent = "-";
-        $("time").textContent = "-";
-        $("lapGuide").textContent = "몸무게(30~200), 트랙 길이(100~1000), 칼로리 정보를 확인해 주세요.";
-        return;
-      }
-
-      const hours = currentKcal / (RUNNING_MET * weight);
-      const meters = hours * SPEED_KMH * 1000;
-      const laps = Math.round(meters / trackLength * 10) / 10;
-
-      $("laps").textContent = `${laps.toFixed(1)}바퀴`;
-      $("time").textContent = `약 ${Math.round(hours * 60)}분`;
-      $("lapText").textContent = `${laps.toFixed(1)}바퀴`;
-      $("distanceText").textContent = `약 ${(meters / 1000).toFixed(1)}km`;
-
-      const fullLaps = Math.floor(laps);
-      const rest = laps - fullLaps;
-      const percent = rest === 0 ? 100 : rest * 100;
-
-      const path = $("lapPath");
-      path.style.strokeDasharray = `${percent} 100`;
-      const point = path.getPointAtLength(path.getTotalLength() * percent / 100);
-      $("runner").setAttribute("x", point.x);
-      $("runner").setAttribute("y", point.y + 9);
-
-      $("lapGuide").textContent = rest === 0
-        ? `트랙을 ${fullLaps}바퀴 돌면 돼요.`
-        : `${fullLaps}바퀴를 돈 뒤, 노란 선만큼 더 달리면 돼요.`;
-    }
-
-    async function loadMeal() {
-      const requestId = ++latestRequest;
-      const message = $("message");
-      $("result").hidden = true;
-      $("menu").replaceChildren();
-      $("nutrients").replaceChildren();
-
-      if (!$("date").value) {
-        message.textContent = "날짜를 선택해 주세요.";
-        return;
-      }
-      message.textContent = "불러오는 중...";
-
-      const params = new URLSearchParams({
-        Type: "json",
-        ATPT_OFCDC_SC_CODE: "B10",
-        SD_SCHUL_CODE: "7010073",
-        MMEAL_SC_CODE: "2",
-        MLSV_YMD: $("date").value.replaceAll("-", "")
-      });
-
+    // 시트와 주고받는 함수. 연결하지 못하면 화면 맨 위에 빨간 글씨로 알려 준다
+    //   저장: await callSheet({ date: 급식 날짜 여덟 자리, menu: 메뉴 이름 })
+    //   읽기: (await callSheet({ date: 급식 날짜 여덟 자리 })).counts  →  { 메뉴 이름: 하트 수 }
+    async function callSheet(values) {
+      const notice = document.getElementById("sheetNotice") || document.createElement("p");
+      notice.id = "sheetNotice";
+      notice.style = "color: #c00; background: #fff; position: sticky; top: 0; margin: 0;";
+      document.body.prepend(notice);
+      if (values.menu) { notice.textContent = ""; document.body.inert = true; }   // 저장하는 동안 두 번 눌리지 않게 잠근다
+      let result;
       try {
-        const response = await fetch(`${API_URL}?${params}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        if (requestId !== latestRequest) return;
+        result = await (await fetch(SHEET_URL + "?" + new URLSearchParams(values))).json();
+      } catch (e) {
+        result = { ok: false, error: "시트에 연결하지 못했습니다. SHEET_URL과 웹 앱 권한(모든 사용자)을 확인하세요." };
+      }
+      if (values.menu) document.body.inert = false;
+      if (!result.ok) notice.textContent = "⚠️ " + result.error;
+      return { counts: {}, ...result };
+    }
 
-        if (!data.mealServiceDietInfo) {
-          if (data.RESULT?.CODE === "INFO-200") {
-            message.textContent = "이 날은 급식 정보가 없어요.";
-            return;
-          }
-          throw new Error(data.RESULT?.MESSAGE || "알 수 없는 응답");
-        }
+    const NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo";
+    const DAY = 24 * 60 * 60 * 1000;
+    const ymd = date => date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).replaceAll("-", "");
 
-        const meal = data.mealServiceDietInfo[1].row[0];
+    // 오늘 급식을 찾는다. 오늘 급식이 없으면(주말 · 방학) 1주씩 거슬러 올라가 가장 최근 급식을 찾는다
+    async function getMeal() {
+      for (let week = 0; week < 15; week++) {
+        const end = new Date(Date.now() - 7 * week * DAY);
+        const params = new URLSearchParams({
+          Type: "json", ATPT_OFCDC_SC_CODE: "B10", SD_SCHUL_CODE: "7010073", MMEAL_SC_CODE: "2",
+          MLSV_FROM_YMD: ymd(new Date(end.getTime() - 6 * DAY)), MLSV_TO_YMD: ymd(end),
+        });
+        const data = await (await fetch(NEIS + "?" + params)).json();
+        if (!data.mealServiceDietInfo) continue;                // 이 주에는 급식이 없다
+        const row = data.mealServiceDietInfo[1].row.at(-1);     // 날짜순으로 오므로 마지막 줄이 가장 최근
+        // 메뉴는 <br/>로 이어져 온다. 나누고, 뒤의 (알레르기 번호)를 지운다
+        const menus = row.DDISH_NM.split("<br/>").map(item => item.replace(/\([0-9.\s]*\)/g, "").trim()).filter(item => item);
+        return { day: row.MLSV_YMD, menus: menus };
+      }
+      return null;
+    }
 
-        for (const item of splitLines(meal.DDISH_NM)) {
-          addItem($("menu"), item.replace(/\s*\(\s*\d[\d.\s]*\)/g, "").trim());
-        }
+    // 화면에 보일 안내: 오늘 급식이 아니면 며칠 급식인지 알려 준다
+    function label(day) {
+      const date = `${Number(day.slice(4, 6))}월 ${Number(day.slice(6, 8))}일`;
+      return day === ymd(new Date()) ? `오늘(${date}) 점심입니다.` : `오늘은 급식이 없어 최근 급식(${date})을 보여 줍니다.`;
+    }
 
-        currentKcal = parseFloat(meal.CAL_INFO);
-        $("calorie").textContent = meal.CAL_INFO || "정보 없음";
+    const hearts = {};     // 시트에서 읽어 온 메뉴별 하트 수
+    let loaded = false;    // 시트를 한 번이라도 읽었는지
 
-        const lines = splitLines(meal.NTR_INFO);
-        for (const name of ["탄수화물", "단백질", "지방"]) {
-          addItem($("nutrients"), `${name}: ${findNutrient(lines, name)}`);
-        }
-
-        $("result").hidden = false;
-        showRunning();
-        message.textContent = "";
-      } catch (error) {
-        if (requestId !== latestRequest) return;
-        console.error(error);
-        message.textContent = "급식을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+    function draw(day, menus) {
+      const box = document.getElementById("menus");
+      box.innerHTML = "";
+      for (const menu of menus) {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `<span>${menu}</span>`;
+        const button = document.createElement("button");
+        button.textContent = `❤️ ${loaded ? hearts[menu] || 0 : "…"}`;
+        button.onclick = async () => {
+          const result = await callSheet({ date: day, menu: menu });   // 1. 저장
+          if (result.ok) await loadHearts(day, menus);                 // 2. 성공하면 다시 읽기
+        };
+        row.append(button);
+        box.append(row);
       }
     }
 
-    $("date").addEventListener("change", loadMeal);
-    $("weight").addEventListener("input", showRunning);
-    $("trackLength").addEventListener("input", showRunning);
-    makeSnow(50);
-    $("date").value = getKoreaToday();
-    loadMeal();
+    // 시트에 저장된 하트 수를 읽어서 화면을 다시 그린다
+    async function loadHearts(day, menus) {
+      const result = await callSheet({ date: day });
+      if (!result.ok) return;   // 읽지 못하면 기존 숫자를 그대로 둔다
+      for (const menu of menus) {
+        // 응답이 늦게 도착해도 숫자가 거꾸로 줄지 않게 큰 값을 고른다
+        hearts[menu] = Math.max(hearts[menu] || 0, Number(result.counts[menu]) || 0);
+      }
+      loaded = true;
+      draw(day, menus);
+    }
+
+    getMeal().then(meal => {
+      const info = document.getElementById("info");
+      if (!meal) { info.textContent = "급식을 찾지 못했습니다."; return; }
+      info.textContent = label(meal.day) + " 좋아하는 메뉴에 하트를 눌러 주세요.";
+      draw(meal.day, meal.menus);
+      loadHearts(meal.day, meal.menus);
+    }).catch(() => { document.getElementById("info").textContent = "나이스에 연결하지 못했습니다. 잠시 뒤 새로고침하세요."; });
   </script>
 </body>
 </html>
