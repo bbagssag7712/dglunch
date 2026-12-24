@@ -5,15 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>두근두근 급식실</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; }
-    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
-    button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+    html { background: linear-gradient(#0f1c3f, #3b5383); min-height: 100%; }
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; color: #fff; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.25); }
+    .row span { flex: 1; }
+    button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; color: #222; cursor: pointer; }
+    /* 효과용 도화지: 화면 전체를 덮지만 클릭은 통과시킨다 */
+    #effects { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
   </style>
 </head>
 <body>
   <h1>두근두근 급식실</h1>
   <p id="info">오늘 메뉴를 불러오는 중…</p>
   <div id="menus"></div>
+  <canvas id="effects"></canvas>
 
   <script>
     // 구글 시트 웹 앱 주소 (이 파일은 누구나 볼 수 있으니 이름이나 학번은 저장하지 않는다)
@@ -67,8 +72,19 @@
       return day === ymd(new Date()) ? `오늘(${date}) 점심입니다.` : `오늘은 급식이 없어 최근 급식(${date})을 보여 줍니다.`;
     }
 
-    const hearts = {};     // 시트에서 읽어 온 메뉴별 하트 수
+    const votes = {};      // 시트에서 읽어 온 항목별 투표 수
     let loaded = false;    // 시트를 한 번이라도 읽었는지
+    const dislikeKey = menu => menu + " 👎";   // 싫어요를 저장할 이름
+
+    function makeButton(icon, key, day, menus) {
+      const button = document.createElement("button");
+      button.textContent = `${icon} ${loaded ? votes[key] || 0 : "…"}`;
+      button.onclick = async () => {
+        const result = await callSheet({ date: day, menu: key });
+        if (result.ok) await loadVotes(day, menus);
+      };
+      return button;
+    }
 
     function draw(day, menus) {
       const box = document.getElementById("menus");
@@ -77,24 +93,17 @@
         const row = document.createElement("div");
         row.className = "row";
         row.innerHTML = `<span>${menu}</span>`;
-        const button = document.createElement("button");
-        button.textContent = `❤️ ${loaded ? hearts[menu] || 0 : "…"}`;
-        button.onclick = async () => {
-          const result = await callSheet({ date: day, menu: menu });   // 1. 저장
-          if (result.ok) await loadHearts(day, menus);                 // 2. 성공하면 다시 읽기
-        };
-        row.append(button);
+        row.append(makeButton("❤️", menu, day, menus), makeButton("👎", dislikeKey(menu), day, menus));
         box.append(row);
       }
     }
 
-    // 시트에 저장된 하트 수를 읽어서 화면을 다시 그린다
-    async function loadHearts(day, menus) {
+    // 시트에 저장된 투표 수를 읽어서 화면을 다시 그린다
+    async function loadVotes(day, menus) {
       const result = await callSheet({ date: day });
-      if (!result.ok) return;   // 읽지 못하면 기존 숫자를 그대로 둔다
-      for (const menu of menus) {
-        // 응답이 늦게 도착해도 숫자가 거꾸로 줄지 않게 큰 값을 고른다
-        hearts[menu] = Math.max(hearts[menu] || 0, Number(result.counts[menu]) || 0);
+      if (!result.ok) return;
+      for (const key of menus.flatMap(menu => [menu, dislikeKey(menu)])) {
+        votes[key] = Math.max(votes[key] || 0, Number(result.counts[key]) || 0);
       }
       loaded = true;
       draw(day, menus);
@@ -103,10 +112,67 @@
     getMeal().then(meal => {
       const info = document.getElementById("info");
       if (!meal) { info.textContent = "급식을 찾지 못했습니다."; return; }
-      info.textContent = label(meal.day) + " 좋아하는 메뉴에 하트를 눌러 주세요.";
+      info.textContent = label(meal.day) + " 메뉴에 ❤️ 또는 👎를 눌러 주세요.";
       draw(meal.day, meal.menus);
-      loadHearts(meal.day, meal.menus);
+      loadVotes(meal.day, meal.menus);
     }).catch(() => { document.getElementById("info").textContent = "나이스에 연결하지 못했습니다. 잠시 뒤 새로고침하세요."; });
+
+    // ───── 눈 내리기 + 반짝이 커서 ─────
+    const canvas = document.getElementById("effects");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const snow = Array.from({ length: 100 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 3 + 1,
+      speed: Math.random() + 0.5,
+    }));
+    let sparkles = [];
+
+    window.addEventListener("pointermove", e => {
+      sparkles.push({
+        x: e.clientX + (Math.random() - 0.5) * 20,
+        y: e.clientY + (Math.random() - 0.5) * 20,
+        size: Math.random() * 6 + 3,
+        life: 1,   // 1에서 0으로 줄면 사라진다
+      });
+    });
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+      for (const s of snow) {
+        s.y += s.speed;
+        s.x += Math.sin(s.y / 40) * 0.5;   // 좌우로 살랑살랑
+        if (s.y > canvas.height) { s.y = -5; s.x = Math.random() * canvas.width; }
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const p of sparkles) {
+        p.life -= 0.03;
+        const size = Math.max(p.size * p.life, 0);
+        ctx.strokeStyle = `rgba(255, 230, 100, ${Math.max(p.life, 0)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();   // 십자 모양 반짝임
+        ctx.moveTo(p.x - size, p.y); ctx.lineTo(p.x + size, p.y);
+        ctx.moveTo(p.x, p.y - size); ctx.lineTo(p.x, p.y + size);
+        ctx.stroke();
+      }
+      sparkles = sparkles.filter(p => p.life > 0);
+
+      requestAnimationFrame(animate);
+    }
+    animate();
   </script>
 </body>
 </html>
