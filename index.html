@@ -134,16 +134,29 @@
       r: Math.random() * 3 + 1,
       speed: Math.random() + 0.5,
     }));
+
+    const EMOJIS = ["✨", "⭐", "🌟", "💫", "💖"];
     let sparkles = [];
 
-    window.addEventListener("pointermove", e => {
-      sparkles.push({
-        x: e.clientX + (Math.random() - 0.5) * 20,
-        y: e.clientY + (Math.random() - 0.5) * 20,
-        size: Math.random() * 6 + 3,
-        life: 1,   // 1에서 0으로 줄면 사라진다
-      });
-    });
+    // (x, y)에서 이모지를 count개 사방으로 뿌린다
+    function burst(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        sparkles.push({
+          x: x,
+          y: y,
+          vx: (Math.random() - 0.5) * 5,        // 좌우 속도
+          vy: (Math.random() - 0.5) * 5,        // 위아래 속도
+          size: Math.random() * 24 + 20,        // 20~44px
+          emoji: EMOJIS[Math.floor(Math.random() * EMOJIS.length)],
+          phase: Math.random() * Math.PI * 2,   // 깜빡이는 박자를 서로 다르게
+          life: 1,
+        });
+      }
+      sparkles = sparkles.slice(-200);          // 너무 많아지면 느려지므로 200개까지만
+    }
+
+    window.addEventListener("pointermove", e => burst(e.clientX, e.clientY, 3));
+    window.addEventListener("pointerdown", e => burst(e.clientX, e.clientY, 25));
 
     function animate() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -158,15 +171,22 @@
         ctx.fill();
       }
 
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       for (const p of sparkles) {
-        p.life -= 0.03;
-        const size = Math.max(p.size * p.life, 0);
-        ctx.strokeStyle = `rgba(255, 230, 100, ${Math.max(p.life, 0)})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();   // 십자 모양 반짝임
-        ctx.moveTo(p.x - size, p.y); ctx.lineTo(p.x + size, p.y);
-        ctx.moveTo(p.x, p.y - size); ctx.lineTo(p.x, p.y + size);
-        ctx.stroke();
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.02;
+        p.phase += 0.3;
+        const twinkle = 0.7 + Math.sin(p.phase) * 0.3;   // 0.4~1 사이를 오가며 깜빡임
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(p.life * twinkle, 0);
+        ctx.shadowColor = "#fff6a0";   // 노란 빛 번짐
+        ctx.shadowBlur = 20;
+        ctx.font = `${p.size * twinkle}px system-ui, sans-serif`;
+        ctx.fillText(p.emoji, p.x, p.y);
+        ctx.restore();
       }
       sparkles = sparkles.filter(p => p.life > 0);
 
